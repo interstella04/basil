@@ -193,8 +193,23 @@ class BDAQCoreTest(LoopBackTest):
 
 bdaq = BDAQCoreTest()
 
-#val = 1
+ADDR = 0x40                          # 8-bit write address
+bdaq.chip['i2c'].write(ADDR, [0x03, 0x80])        
+bdaq.chip['i2c'].write(ADDR, [0x01, 0b1000001])
 
-#bdaq.write(register = 'OUT2', field = 'LVCMOS', value= val)
+
+bdaq.write("OUT2", "LVCMOS", 0b1000000)
+
+# 1. Tell the chip we want to look at register 0x00 (Input Port Register)
+bdaq.chip['i2c'].write(ADDR, [0x00])
+
+# 2. Read 1 byte back (returns a list/bytearray of all 8 pins: IO7..IO0)
+port_val = bdaq.chip['i2c'].read(ADDR, 1)[0]
+# 3. Extract just bit 7 (IO7)
+io7 = (port_val >> 7) & 1
+
+print(f"Full port: {bin(port_val)}, IO7 = {io7}")
+
+
 
 bdaq.loop()

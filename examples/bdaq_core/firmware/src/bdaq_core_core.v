@@ -5,6 +5,8 @@
  * ------------------------------------------------------------
  */
 `timescale 1ns / 1ps
+`include "i2c/i2c.v"
+`include "utils/clock_divider.v"
 
 module bdaq_core_core(
         input wire RESET_N,
@@ -32,7 +34,10 @@ module bdaq_core_core(
         input wire [31:0] IN1,
 
         output wire [31:0] OUT2,
-        input wire [31:0] IN2
+        input wire [31:0] IN2,
+
+        inout wire I2C_SDA,
+        inout wire I2C_SCL
 
     );
 
@@ -180,7 +185,37 @@ module bdaq_core_core(
         .IO(IN2)
     );
 
-    
+
+    localparam I2C_BASEADDR = 32'h1120;   
+    localparam I2C_HIGHADDR = 32'h121f;
+
+    wire I2C_CLK;
+    clock_divider #(
+        .DIVISOR(1333)                    
+    ) i_clock_divisor_i2c (
+        .CLK(BUS_CLK),
+        .RESET(1'b0),
+        .CE(),
+        .CLOCK(I2C_CLK)
+    );
+
+    i2c #(
+        .BASEADDR(I2C_BASEADDR),
+        .HIGHADDR(I2C_HIGHADDR),
+        .ABUSWIDTH(32),
+        .MEM_BYTES(32)
+    ) i_i2c (
+        .BUS_CLK(BUS_CLK),
+        .BUS_RST(BUS_RST),
+        .BUS_ADD(BUS_ADD),
+        .BUS_DATA(BUS_DATA[7:0]),
+        .BUS_RD(BUS_RD),
+        .BUS_WR(BUS_WR),
+        .I2C_CLK(I2C_CLK),
+        .I2C_SDA(I2C_SDA),
+        .I2C_SCL(I2C_SCL)
+    );
+
 
     wire EN;
     assign EN = GPIO1[0];

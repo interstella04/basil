@@ -53,7 +53,9 @@ module bdaq_core_throughput_test(
         input wire TLU_RESET_P,
         input wire TLU_TRIG_N,
         input wire TLU_TRIG_P,
-        input wire [2:0] TLU_SE
+        input wire [2:0] TLU_SE,
+        inout wire I2C_SDA,
+        inout wire I2C_SCL
     );
 
     wire RST;
@@ -328,7 +330,10 @@ module bdaq_core_throughput_test(
         .OUT1(OUT1),
         .IN1(IN1),
         .OUT2(OUT2),
-        .IN2(IN2)
+        .IN2(IN2),
+
+        .I2C_SCL(I2C_SCL),
+        .I2C_SDA(I2C_SDA)
     );   
             
     assign LED[7:0] = ~GPIO1[7:0];  
@@ -501,10 +506,10 @@ module bdaq_core_throughput_test(
     // LVCMOS LOOPs
 
     assign RST0 = OUT2[0];
-    assign IN2[0] = ~LVCMOS[0];
+    assign IN2[0] = ~LVCMOS[0]; // Inverted because of transistor
 
     assign LVCMOS[1] = OUT2[1];
-    assign IN2[1] = ~VDD_SNS_B; // Invertec because of transistor
+    assign IN2[1] = ~VDD_SNS_B; // Inverted because of transistor
 
     assign LVCMOS[2] = OUT2[2];
     assign IN2[2] = TLU_SE[2];
@@ -517,6 +522,11 @@ module bdaq_core_throughput_test(
 
     assign LVCMOS[5] = OUT2[5];
     assign IN2[5] = LVCMOS[6];
+
+    /*-------------------------------------------------------------------------*/
+    /*I2C Loopback*/
+
+    assign LVCMOS[7] = OUT2[6];
 
     /*-------------------------------------------------------------------------*/
 

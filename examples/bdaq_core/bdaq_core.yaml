@@ -56,6 +56,11 @@ hw_drivers:
     interface : intf
     base_addr : 0x200000000
     base_data_addr : 0x100000000
+  
+  - name      : i2c
+    type      : i2c
+    interface : intf
+    base_addr : 0x1120     
 
 registers:
   - name        : OUT0
@@ -97,8 +102,8 @@ registers:
     size        : 32
     fields      :
       - name    : LVCMOS # RST0, LVCMOS 1-5, 7
-        size    : 6
-        offset  : 5
+        size    : 7
+        offset  : 6
 
 
   - name        : IN0
@@ -140,5 +145,14 @@ registers:
     size        : 32
     fields      :
       - name    : LVCMOS # LVCMOS0, VDDD_SENSE, TLU_SE_2-0, LVCMOS6
-        size    : 6
-        offset  : 5
+        size    : 7
+        offset  : 6
+
+  - name        : CONTROL
+    type        : StdRegister
+    hw_driver   : i2c
+    size        : 8
+    fields:
+      - name    : OUT
+        size    : 8
+        offset  : 7
