@@ -32,5 +32,13 @@ IN2.GPIO_LB: ["GPIO_LB"]
 settle_time:
   OUT2.LVCMOS: 0.04    # Needs time between write and read
 
-
-# Specials
+# Special Tests
+specials:
+  OUT2.LVCMOS7:            # key = the IN field of the case
+    read:
+      use: i2c_read         # name of a registered function
+      addr: 0x40
+      reg: 0x00
+      bit: 7
+      config: [0x03, 0x80] # written once when the case is built
+  

@@ -89,12 +89,17 @@ class LoopBackTest():
         cases = self.registers()
 
         for case in cases:
+            # Defines which function will be evaluated depending on the Loopcase
+            write = case.write_fn or (lambda v, c=case: self.write(c.out_reg, c.out_field, v))
+            read = case.read_fn or (lambda c=case: self.read(c.in_reg, c.in_field))
+            compare = case.compare_fn or self.compare
+
             for value in case.values:
-                self.write(case.out_reg, case.out_field, value)
+                write(value)
                 if case.settle_time:
                     time.sleep(case.settle_time)
-                readout = self.read(case.in_reg, case.in_field)
-                self.compare(case, value, readout)
+                readout = read()
+                compare(case, value, readout)
 
         for case in cases:
             print(f"-------------------{case.out_field} to {case.in_field}-------------------")
@@ -117,6 +122,23 @@ class BDAQCoreTest(LoopBackTest):
         self.conf = dict["registers"]
         
         super().__init__(self.chip)
+
+        self.handlers = {
+            "read":    {"i2c_read": self.i2c_read},
+            "write":   {},
+            "compare": {},
+        }
+
+    def i2c_read(self, cfg):
+        if "config" in cfg:
+            self.chip['i2c'].write(cfg["addr"], cfg["config"])
+        def read():
+            self.chip['i2c'].write(cfg["addr"], [cfg["reg"]])
+            return (self.chip['i2c'].read(cfg["addr"], 1)[0] >> cfg["bit"]) & 1
+        return read
+
+    def build(self, kind, cfg):
+        return self.handlers[kind][cfg["use"]](cfg)
 
     def parameters(self, size):
         """ Returns test range for given register size
@@ -186,32 +208,18 @@ class BDAQCoreTest(LoopBackTest):
                     f"size mismatch: {name}.{fo['name']} vs {in_name}.{fi['name']}"
                     # Fields must have same size, otherwise something was typed in wrongly
                 
+                # Gets Special test scenario functions, if no entry for field and register, then read, write, compare is default from parent class
+                spec = self.wiring.get("specials", {}).get(f"{name}.{fo['name']}", {})
+                fns = {k: (self.build(k, spec[k]) if k in spec else None) for k in ("read", "write", "compare")}
+
                 cases.append(LoopCase(
                     out_reg=name, out_field=fo["name"],
                     in_reg=in_name, in_field=fi["name"],
                     size=fo["size"], values=self.parameters(fo["size"]),
                     bit_names_out=self.bit_names(name, fo["name"], fo["size"]),
                     bit_names_in=self.bit_names(in_name, fi["name"], fi["size"]),
-                    settle_time=settle_times.get(f"{name}.{fo['name']}", 0.0)
+                    settle_time=settle_times.get(f"{name}.{fo['name']}", 0.0), read_fn=fns["read"], write_fn=fns["write"], compare_fn=fns["compare"],
                 ))
         return cases
 
-
-class BDAQCoreI2CTest(BDAQCoreTest):
-
-    ADDR = 0x40 
-
-    def __init__(self):
-        super().__init__()
-        self.chip['i2c'].write(self.ADDR, [0x03, 0x80])
-
-    def read(self, register: str, field: str):
-        if (register, field) != ("IN2", "GPIO_LB"):
-            return super().read(register, field)
-        self.chip['i2c'].write(self.ADDR, [0x00])
-        port = self.chip['i2c'].read(self.ADDR, 1)[0]
-        return (port >> 7) & 1
-
-
-i2c = BDAQCoreI2CTest()
-i2c.loop()
+BDAQCoreTest().loop()    
