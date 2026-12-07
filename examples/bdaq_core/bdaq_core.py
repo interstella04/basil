@@ -23,6 +23,57 @@ from collections import Counter
 
 from typing import Callable
 
+
+class AdcMax11645():
+    """ADC MAX11645
+
+    Read current and voltage (GPAC).
+    """
+
+    MAX11644_ADD = 0x6C  # slave address
+    # setup register
+    MAX11644_SETUP = 0x80  # defines setup register access
+    MAX11644_EXT_REF = 0x20  # select external reference (2.048V)
+    MAX11644_INT_REF = 0x50  # select internal reference (4.096V)
+    MAX11644_EXT_CLK = 0x08  # select external clock (SCL)
+    # configuration register
+    MAX11644_SCAN_SINGLE = 0x60  # convertGet selected channel only
+    MAX11644_SCAN_SINGLE8 = 0x20  # convert selected channel 8 times
+    MAX11644_SCAN = 0x00  # convert channel 0 - CS0 (default)
+    MAX11644_CS0 = 0x02  # set scan range to channel 1
+    MAX11644_SGL = 0x01  # sets single-ended mode conversion
+
+    ADC_CONF = MAX11644_SCAN | MAX11644_SGL | MAX11644_CS0  # single-ended inputs, conversion of both channels in a scan
+
+    def _setup_adc(self, flags):
+        """Initialize ADC"""
+        self.chip['i2c'].write(self._base_addr + self.MAX11644_ADD, array("B", pack("B", flags | self.MAX11644_SETUP)))
+
+    def _get_adc_value(self, average=None):
+        def read_data():
+            self.chip['i2c'].write(
+                self._base_addr + self.MAX11644_ADD, array("B", pack("B", self.ADC_CONF))
+            )  # single-ended inputs, conversion of both channels in a scan
+
+            data = self.chip['i2c'].read(self._base_addr + self.MAX11644_ADD | 1, size=4)
+            raw = unpack_from(">HH", data)
+            return raw[0] & 0xFFF, raw[1] & 0xFFF  # ch0, ch1
+
+        if average:
+            raw_ch0 = 0
+            raw_ch1 = 0
+            for _ in range(average):
+                tmp_raw_ch0, tmp_raw_ch1 = read_data()
+                raw_ch0 += tmp_raw_ch0
+                raw_ch1 += tmp_raw_ch1
+            raw_ch0 /= average
+            raw_ch1 /= average
+        else:
+            raw_ch0, raw_ch1 = read_data()
+
+        return raw_ch0, raw_ch1
+
+
 @dataclass#(frozen=True)
 class LoopCase:
     out_reg: str
@@ -123,6 +174,8 @@ class BDAQCoreTest(LoopBackTest):
         
         super().__init__(self.chip)
 
+        self.MAX_ADDR = 0x6C   # 8-bit write address
+
         self.handlers = {
             "read":    {"i2c_read": self.i2c_read},
             "write":   {},
@@ -222,4 +275,37 @@ class BDAQCoreTest(LoopBackTest):
                 ))
         return cases
 
-BDAQCoreTest().loop()    
+    def adc_read_raw(self):
+        """Returns (raw_ch0, raw_ch1), 12 bit each.
+        VREF / 4096 = 0.5 mV
+        raw = V_pin / 0.5 mV
+        V_board = raw × 0.5 mV × 2 = raw / 1000
+        """
+        self.chip['i2c'].write(self.MAX_ADDR, [0x80 | 0x50])  # setup byte
+        self.chip['i2c'].write(self.MAX_ADDR, [0x03])         # config: scan AIN0..AIN1, single-ended
+        d = self.chip['i2c'].read(self.MAX_ADDR, 4)
+        ch0 = ((d[0] << 8) | d[1]) & 0xFFF
+        ch1 = ((d[2] << 8) | d[3]) & 0xFFF
+        return ch0, ch1
+
+    def check_adc(self):
+        """Reads AIN0/AIN1 of the MAX11645 and compares with the expected board voltages."""
+        VREF = 2.048        # V, internal reference
+        DIVIDER = 2         # board voltage is halved before the ADC
+        TOL = 0.05          # 5 %
+        channels = [("AIN0", 3.3), ("AIN1", 2.5)]   # (name, expected board voltage in V)
+
+        raw = self.adc_read_raw()
+        print("-------------------ADC MAX11645-------------------")
+        for (name, expected), r in zip(channels, raw):
+            measured = r / 4096 * VREF * DIVIDER
+            deviation = (measured - expected) / expected
+            if abs(deviation) <= TOL:
+                print(f"OK: {name}: measured {measured:.3f} V, expected {expected} V ({deviation:+.1%})")
+            else:
+                print(Fore.RED + f"ERROR: {name}: measured {measured:.3f} V, expected {expected} V "
+                      f"({deviation:+.1%}, limit ±{TOL:.0%})" + Style.RESET_ALL)
+
+bdaq = BDAQCoreTest()
+bdaq.loop()   
+bdaq.check_adc() 
