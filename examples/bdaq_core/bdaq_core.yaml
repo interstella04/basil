@@ -102,7 +102,10 @@ registers:
     size        : 32
     fields      :
       - name    : LVCMOS # RST0, LVCMOS 1-5, 7
-        size    : 7
+        size    : 6
+        offset  : 5
+      - name    : LVCMOS7 # LVCMOS7
+        size    : 1
         offset  : 6
 
 
@@ -145,7 +148,10 @@ registers:
     size        : 32
     fields      :
       - name    : LVCMOS # LVCMOS0, VDDD_SENSE, TLU_SE_2-0, LVCMOS6
-        size    : 7
+        size    : 6
+        offset  : 5
+      - name    : GPIO_LB # GPIO_LB through I2C
+        size    : 1
         offset  : 6
 
   - name        : CONTROL

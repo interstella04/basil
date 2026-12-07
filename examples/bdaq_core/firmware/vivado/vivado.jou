@@ -3,8 +3,8 @@
 # SW Build 6299465 on Fri Nov 14 12:34:56 MST 2025
 # IP Build 6300035 on Fri Nov 14 10:48:45 MST 2025
 # SharedData Build 6298862 on Thu Nov 13 04:50:51 MST 2025
-# Start of session at: Wed Dec  2 14:38:22 2026
-# Process ID         : 268062
+# Start of session at: Mon Dec  7 10:46:12 2026
+# Process ID         : 6394
 # Current directory  : /users/shoffmann/work/basil/examples/bdaq_core/firmware/vivado
 # Command line       : vivado -mode batch -source download.tcl
 # Log file           : /users/shoffmann/work/basil/examples/bdaq_core/firmware/vivado/vivado.log
@@ -13,12 +13,12 @@
 # Platform           : AlmaLinux
 # Operating System   : AlmaLinux release 9.9 (Chartreuse Bobcat)
 # Processor Detail   : Intel(R) Core(TM) i7-8700 CPU @ 3.20GHz
-# CPU Frequency      : 4401.652 MHz
+# CPU Frequency      : 4300.800 MHz
 # CPU Physical cores : 6
 # CPU Logical cores  : 12
 # Host memory        : 66939 MB
 # Swap memory        : 33675 MB
 # Total Virtual      : 100614 MB
-# Available Virtual  : 94904 MB
+# Available Virtual  : 97731 MB
 #-----------------------------------------------------------
 source download.tcl

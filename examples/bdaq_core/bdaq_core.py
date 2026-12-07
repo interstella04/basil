@@ -21,6 +21,8 @@ from dataclasses import dataclass, field
 
 from collections import Counter
 
+from typing import Callable
+
 @dataclass#(frozen=True)
 class LoopCase:
     out_reg: str
@@ -33,6 +35,9 @@ class LoopCase:
     bit_names_in: dict = field(default_factory=dict)
     errors: Counter = field(default_factory=Counter)
     settle_time: float = 0.0   # seconds to wait between write and read
+    write_fn: Callable = None     # (value) -> None
+    read_fn: Callable = None      # () -> int
+    compare_fn: Callable = None   # (case, value, readout) -> None
 
 class LoopBackTest():
 
@@ -191,25 +196,22 @@ class BDAQCoreTest(LoopBackTest):
                 ))
         return cases
 
-bdaq = BDAQCoreTest()
 
-ADDR = 0x40                          # 8-bit write address
-bdaq.chip['i2c'].write(ADDR, [0x03, 0x80])        
-bdaq.chip['i2c'].write(ADDR, [0x01, 0b1000001])
+class BDAQCoreI2CTest(BDAQCoreTest):
 
+    ADDR = 0x40 
 
-bdaq.write("OUT2", "LVCMOS", 0b1000000)
+    def __init__(self):
+        super().__init__()
+        self.chip['i2c'].write(self.ADDR, [0x03, 0x80])
 
-# 1. Tell the chip we want to look at register 0x00 (Input Port Register)
-bdaq.chip['i2c'].write(ADDR, [0x00])
-
-# 2. Read 1 byte back (returns a list/bytearray of all 8 pins: IO7..IO0)
-port_val = bdaq.chip['i2c'].read(ADDR, 1)[0]
-# 3. Extract just bit 7 (IO7)
-io7 = (port_val >> 7) & 1
-
-print(f"Full port: {bin(port_val)}, IO7 = {io7}")
+    def read(self, register: str, field: str):
+        if (register, field) != ("IN2", "GPIO_LB"):
+            return super().read(register, field)
+        self.chip['i2c'].write(self.ADDR, [0x00])
+        port = self.chip['i2c'].read(self.ADDR, 1)[0]
+        return (port >> 7) & 1
 
 
-
-bdaq.loop()
+i2c = BDAQCoreI2CTest()
+i2c.loop()
