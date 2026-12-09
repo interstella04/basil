@@ -8,6 +8,10 @@
 `include "i2c/i2c.v"
 `include "utils/clock_divider.v"
 
+// XADC
+`include "adc.v"
+
+
 module bdaq_core_core(
         input wire RESET_N,
 
@@ -37,11 +41,13 @@ module bdaq_core_core(
         input wire [31:0] IN2,
 
         inout wire I2C_SDA,
-        inout wire I2C_SCL
+        inout wire I2C_SCL,
+
+        output wire [2:0] NTC_MUX
 
     );
 
-        /* -------  MODULE ADREESSES  ------- */
+    /* -------  MODULE ADREESSES  ------- */
     localparam BASEADDR = 32'h1020;
     localparam HIGHADDR = 32'h103f;
 
@@ -216,6 +222,24 @@ module bdaq_core_core(
         .I2C_SCL(I2C_SCL)
     );
 
+    // XADC
+    localparam integer ADC_BASEADDR = 32'h1320;
+    localparam integer ADC_HIGHADDR = 32'h1420 - 1;
+
+    adc #(
+        .BASEADDR (ADC_BASEADDR),
+        .HIGHADDR (ADC_HIGHADDR),
+        .ABUSWIDTH(32)
+    ) inst_adc (
+        .BUS_CLK    (BUS_CLK),
+        .BUS_RST    (BUS_RST),
+        .BUS_ADD    (BUS_ADD),
+        .io_BUS_DATA(BUS_DATA[7:0]),
+        .BUS_RD     (BUS_RD),
+        .BUS_WR     (BUS_WR),
+
+        .NTC_MUX(NTC_MUX)
+    );
 
     wire EN;
     assign EN = GPIO1[0];

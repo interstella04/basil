@@ -13,7 +13,6 @@
 `include "gpio/gpio_core.v"
 `include "gpio/gpio.v"
 
-
 module bdaq_core_throughput_test(
         input wire clkin,
 
@@ -53,9 +52,10 @@ module bdaq_core_throughput_test(
         input wire TLU_RESET_P,
         input wire TLU_TRIG_N,
         input wire TLU_TRIG_P,
-        input wire [2:0] TLU_SE,
+        input wire [2:0] TLU_SE,    
         inout wire I2C_SDA,
-        inout wire I2C_SCL
+        inout wire I2C_SCL,
+        output wire [2:0] NTC_MUX
     );
 
     wire RST;
@@ -333,7 +333,9 @@ module bdaq_core_throughput_test(
         .IN2(IN2),
 
         .I2C_SCL(I2C_SCL),
-        .I2C_SDA(I2C_SDA)
+        .I2C_SDA(I2C_SDA),
+
+        .NTC_MUX(NTC_MUX)
     );   
             
     assign LED[7:0] = ~GPIO1[7:0];  

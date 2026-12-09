@@ -30,7 +30,7 @@ IN2.GPIO_LB: ["GPIO_LB"]
 
 # Settle Time
 settle_time:
-  OUT2.LVCMOS: 0.04    # Needs time between write and read
+  OUT2.LVCMOS: 0.05    # Needs time between write and read
 
 # Special Tests
 specials:

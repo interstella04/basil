@@ -156,7 +156,7 @@ class LoopBackTest():
             print(f"-------------------{case.out_field} to {case.in_field}-------------------")
             self.summary(case)
 
-        print("Check complete!")
+        print("Simple Loopback Check complete!")
 
     def check_nth_bit(self, num: int, n: int):
         return (num>>n)&1
@@ -291,14 +291,13 @@ class BDAQCoreTest(LoopBackTest):
     def check_adc(self):
         """Reads AIN0/AIN1 of the MAX11645 and compares with the expected board voltages."""
         VREF = 2.048        # V, internal reference
-        DIVIDER = 2         # board voltage is halved before the ADC
+        DIVIDER = 2         
         TOL = 0.05          # 5 %
-        channels = [("AIN0", 3.3), ("AIN1", 2.5)]   # (name, expected board voltage in V)
-
+        channels = [("AIN0", 3.3/DIVIDER), ("AIN1", 2.5/DIVIDER)] 
         raw = self.adc_read_raw()
         print("-------------------ADC MAX11645-------------------")
         for (name, expected), r in zip(channels, raw):
-            measured = r / 4096 * VREF * DIVIDER
+            measured = r / 4096 * VREF
             deviation = (measured - expected) / expected
             if abs(deviation) <= TOL:
                 print(f"OK: {name}: measured {measured:.3f} V, expected {expected} V ({deviation:+.1%})")
@@ -309,3 +308,22 @@ class BDAQCoreTest(LoopBackTest):
 bdaq = BDAQCoreTest()
 bdaq.loop()   
 bdaq.check_adc() 
+
+bdaq.chip['adc'].set_ntc_mux(1)
+channel = bdaq.chip['adc'].get_ntc_mux()
+voltage = bdaq.chip['adc'].get_voltage()
+
+v1 = bdaq.chip['adc'].get_vccint()
+v2 = bdaq.chip['adc'].get_vccaux()
+v3 = bdaq.chip['adc'].get_vccbram()
+
+print(v1, v2, v3)
+
+def RX(R1, R2, R3, V_S, V_G):
+    return (R2*V_S - (R1+R2)*V_G)/(R1*V_S + (R1+R2)*V_G)*R3
+
+for ch in range(8):
+    bdaq.chip['adc'].set_ntc_mux(ch)
+    time.sleep(0.01)                      
+    print(ch, bdaq.chip['adc'].get_voltage())
+    print(ch, RX(R1 = 4.75e3, R2 = 10e3, R3 = 39.2e3, V_S = 3.3 ,V_G = bdaq.chip['adc'].get_voltage()))

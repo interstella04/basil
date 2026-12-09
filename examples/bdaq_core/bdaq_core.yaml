@@ -60,7 +60,12 @@ hw_drivers:
   - name      : i2c
     type      : i2c
     interface : intf
-    base_addr : 0x1120     
+    base_addr : 0x1120
+
+  - name      : adc
+    type      : adc_readout
+    interface : intf
+    base_addr : 0x1320
 
 registers:
   - name        : OUT0
